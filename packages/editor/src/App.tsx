@@ -1,10 +1,11 @@
 import { useState, useRef, useCallback } from 'react';
-import Toolbar from './components/Toolbar';
-import Editor from './components/Editor';
-import Preview from './components/Preview';
-import { useTheme } from './hooks/useTheme';
-import { useAutoSave } from './hooks/useLocalStorage';
-import { exportAsHtml, exportAsPdf } from './utils/export';
+import Toolbar from '@/components/Toolbar';
+import Editor from '@/components/Editor';
+import Preview from '@/components/Preview';
+import { Separator } from '@/components/ui/separator';
+import { useTheme } from '@/hooks/useTheme';
+import { useAutoSave } from '@/hooks/useLocalStorage';
+import { exportAsHtml, exportAsPdf } from '@/utils/export';
 import { MarkdownParser } from '@mini-markdown-rc/ast-parser';
 
 const STORAGE_KEY = 'md-editor-content';
@@ -70,7 +71,7 @@ export default function App() {
   }, [content]);
 
   return (
-    <div className="app" data-theme={theme}>
+    <div className="flex h-screen flex-col bg-background text-foreground transition-colors duration-200">
       <Toolbar
         textareaRef={textareaRef}
         onChange={setContent}
@@ -79,9 +80,9 @@ export default function App() {
         onExportHtml={handleExportHtml}
         onExportPdf={handleExportPdf}
       />
-      <div className="editor-container">
+      <div className="flex flex-1 overflow-hidden">
         <Editor value={content} onChange={setContent} textareaRef={textareaRef} />
-        <div className="divider" />
+        <Separator orientation="vertical" />
         <Preview content={content} />
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, type RefObject } from 'react';
-import { SHORTCUTS, applyShortcut } from '../utils/shortcuts';
+import { SHORTCUTS, applyShortcut } from '@/utils/shortcuts';
 
 interface EditorProps {
   value: string;
@@ -94,11 +94,14 @@ export default function Editor({ value, onChange, textareaRef }: EditorProps) {
   }, [onChange, textareaRef]);
 
   return (
-    <div className="editor-pane">
-      <div className="pane-header">编辑器</div>
+    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="shrink-0 border-b bg-muted/50 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        编辑器
+      </div>
       <textarea
         ref={textareaRef}
-        className="editor-textarea"
+        className="flex-1 w-full resize-none border-none bg-background p-5 font-mono text-sm leading-7 text-foreground outline-none placeholder:text-muted-foreground"
+        style={{ tabSize: 2 }}
         value={value}
         onChange={handleChange}
         onKeyDown={handleKeyDown}

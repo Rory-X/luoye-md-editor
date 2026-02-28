@@ -7,38 +7,38 @@ test.describe('Markdown Editor', () => {
 
   test('should load the editor page', async ({ page }) => {
     await expect(page).toHaveTitle(/Mini Luoye MD/);
-    await expect(page.locator('.toolbar')).toBeVisible();
-    await expect(page.locator('.editor-textarea')).toBeVisible();
-    await expect(page.locator('.preview-content')).toBeVisible();
+    await expect(page.locator('header')).toBeVisible();
+    await expect(page.locator('textarea')).toBeVisible();
+    await expect(page.locator('.markdown-body')).toBeVisible();
   });
 
   test('should show real-time preview', async ({ page }) => {
-    const textarea = page.locator('.editor-textarea');
-    const preview = page.locator('.preview-content');
+    const textarea = page.locator('textarea');
+    const preview = page.locator('.markdown-body');
 
     await textarea.fill('# Test Heading');
     await expect(preview.locator('h1')).toHaveText('Test Heading');
   });
 
   test('should render bold text in preview', async ({ page }) => {
-    const textarea = page.locator('.editor-textarea');
-    const preview = page.locator('.preview-content');
+    const textarea = page.locator('textarea');
+    const preview = page.locator('.markdown-body');
 
     await textarea.fill('**bold text**');
     await expect(preview.locator('strong')).toHaveText('bold text');
   });
 
   test('should render italic text in preview', async ({ page }) => {
-    const textarea = page.locator('.editor-textarea');
-    const preview = page.locator('.preview-content');
+    const textarea = page.locator('textarea');
+    const preview = page.locator('.markdown-body');
 
     await textarea.fill('*italic text*');
     await expect(preview.locator('em')).toHaveText('italic text');
   });
 
   test('should render a list', async ({ page }) => {
-    const textarea = page.locator('.editor-textarea');
-    const preview = page.locator('.preview-content');
+    const textarea = page.locator('textarea');
+    const preview = page.locator('.markdown-body');
 
     await textarea.fill('- item 1\n- item 2\n- item 3');
     const items = preview.locator('li');
@@ -46,8 +46,8 @@ test.describe('Markdown Editor', () => {
   });
 
   test('should render a table', async ({ page }) => {
-    const textarea = page.locator('.editor-textarea');
-    const preview = page.locator('.preview-content');
+    const textarea = page.locator('textarea');
+    const preview = page.locator('.markdown-body');
 
     await textarea.fill('| H1 | H2 |\n| --- | --- |\n| A | B |');
     await expect(preview.locator('table')).toBeVisible();
@@ -56,16 +56,16 @@ test.describe('Markdown Editor', () => {
   });
 
   test('should have toolbar buttons', async ({ page }) => {
-    const toolbar = page.locator('.toolbar');
-    await expect(toolbar.locator('.toolbar-btn')).not.toHaveCount(0);
+    const toolbar = page.locator('header');
+    await expect(toolbar.locator('button')).not.toHaveCount(0);
   });
 
   test('toolbar bold button should insert bold syntax', async ({ page }) => {
-    const textarea = page.locator('.editor-textarea');
+    const textarea = page.locator('textarea');
     await textarea.fill('');
     await textarea.focus();
 
-    const boldBtn = page.locator('.toolbar-btn', { hasText: 'B' }).first();
+    const boldBtn = page.locator('button[aria-label*="加粗"]');
     await boldBtn.click();
 
     const value = await textarea.inputValue();
@@ -73,10 +73,10 @@ test.describe('Markdown Editor', () => {
   });
 
   test('should toggle theme', async ({ page }) => {
-    const themeBtn = page.locator('.toolbar-btn', { hasText: /🌙|☀️/ });
+    const themeBtn = page.locator('button[aria-label="切换主题"]');
     await themeBtn.click();
 
-    const theme = await page.locator('[data-theme]').first().getAttribute('data-theme');
-    expect(['light', 'dark']).toContain(theme);
+    const isDark = await page.locator('html').evaluate((el) => el.classList.contains('dark'));
+    expect(isDark).toBe(true);
   });
 });

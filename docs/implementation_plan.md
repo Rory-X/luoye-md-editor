@@ -87,11 +87,11 @@
 
 #### M1.3 主题系统 ✅ (需求 E-02)
 
-- [x] CSS 变量主题架构 (`data-theme` 属性)
-- [x] 亮色主题变量
-- [x] 暗色主题变量
-- [x] `useTheme` Hook — 系统偏好检测 + localStorage 持久化
-- [x] 主题切换按钮
+- [x] CSS 变量主题架构 (`.dark` class + shadcn 变量 + oklch 色彩)
+- [x] 亮色主题变量 (Indigo 强调色)
+- [x] 暗色主题变量 (Tokyo Night 风格)
+- [x] `useTheme` Hook — 系统偏好检测 + localStorage 持久化 + `.dark` class 切换
+- [x] 主题切换按钮 (Lucide Moon/Sun 图标)
 
 #### M1.4 数据持久化 ✅ (需求 E-01)
 
@@ -108,6 +108,23 @@
 
 - [x] 粘贴图片 → base64 data URL
 - [x] 拖拽图片 → base64 data URL
+
+#### M1.7 UI 美化与组件库集成 ✅
+
+- [x] 集成 Lucide React 图标库 — 替换工具栏文本/emoji 图标
+- [x] 创建自定义 SVG favicon — Markdown 主题渐变图标
+- [x] 安装 Tailwind CSS v4 + @tailwindcss/vite
+- [x] 配置 `@/*` 路径别名 (tsconfig + vite)
+- [x] 初始化 shadcn/ui (new-york 风格, neutral 基色)
+- [x] 添加 shadcn 组件：Button, Tooltip, Separator, Toggle
+- [x] 主题系统迁移：`data-theme` → `.dark` class (shadcn 标准)
+- [x] 自定义 oklch 色彩主题 — 亮色 (Indigo 强调) + 暗色 (Tokyo Night)
+- [x] 工具栏重构：shadcn Button(ghost, icon-sm) + Tooltip + Separator
+- [x] 全部布局 CSS 迁移至 Tailwind 工具类
+- [x] Markdown 预览样式保留为自定义 CSS，使用 shadcn 兼容变量
+- [x] E2E 测试更新：选择器迁移至 `aria-label` (改善可访问性)
+- [x] Vitest 配置：排除 e2e/ 目录 + passWithNoTests
+- [x] 所有 9 个 E2E 测试通过，36 个单元测试通过，构建成功
 
 ---
 

@@ -16,7 +16,9 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
+    "baseUrl": ".",
     "paths": {
+      "@/*": ["./src/*"],
       "@mini-markdown-rc/ast-parser": ["../ast-parser/src/index.ts"]
     }
   },

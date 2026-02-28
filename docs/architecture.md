@@ -16,7 +16,7 @@ Markdown 编辑器是一种简洁高效的文本编辑工具，广泛应用于�
 
 - **自研解析**：自研 Token 流式 Markdown 解析器（兼容 markdown-it Token 结构），不使用任何第三方 Markdown 解析库，可独立发布为 npm 包
 - **Monorepo 解耦**：`@mini-markdown-rc/ast-parser`（核心库）与 `@mini-markdown-rc/editor`（编辑器应用）各自独立发布
-- **轻量级**：零外部 UI 库依赖，纯原生 CSS + React 实现
+- **现代 UI**：shadcn/ui 组件库 + Tailwind CSS v4 + Lucide React 图标，支持亮/暗主题（Tokyo Night 暗色主题）
 - **高质量工程**：E2E 测试 + 单元测试 + 高代码覆盖率，eslint + prettier + commitlint + husky 最佳实践
 
 ### 1.3 整体布局
@@ -36,19 +36,22 @@ Markdown 编辑器是一种简洁高效的文本编辑工具，广泛应用于�
 
 ### 1.4 技术栈总览
 
-| 层面       | 技术选型           | 版本                    | 备注                  |
-| ---------- | ------------------ | ----------------------- | --------------------- |
-| 前端框架   | React              | 19.0.0                  |                       |
-| 构建工具   | Vite               | 6.2.0                   | editor 包             |
-| 包管理器   | pnpm               | 10.5.2                  | Monorepo workspace    |
-| Monorepo   | Turborepo          | 2.8.12                  |                       |
-| 语言       | TypeScript         | 5.9.2                   |                       |
-| 解析器构建 | tsup               | 8.4.0                   | CJS + ESM 双格式      |
-| 测试框架   | Vitest             | 3.0.0                   | 单元测试              |
-| E2E 测试   | Playwright         | 1.58.2                  | 已配置，9 个 E2E 测试 |
-| 代码格式化 | Prettier           | 3.7.4                   |                       |
-| 代码检查   | ESLint             | 10.0.2                  | flat config 已配置    |
-| Git 规范   | commitlint + husky | husky 9 + commitlint 20 | 已配置                |
+| 层面       | 技术选型           | 版本                    | 备注                            |
+| ---------- | ------------------ | ----------------------- | ------------------------------- |
+| 前端框架   | React              | 19.0.0                  |                                 |
+| 构建工具   | Vite               | 6.2.0                   | editor 包                       |
+| CSS 框架   | Tailwind CSS       | 4.2.x                   | 通过 @tailwindcss/vite 插件集成 |
+| UI 组件库  | shadcn/ui          | (CLI 3.8.x)             | new-york 风格，Radix UI + CVA   |
+| 图标库     | Lucide React       | 0.575.x                 | tree-shakeable SVG 图标         |
+| 包管理器   | pnpm               | 10.5.2                  | Monorepo workspace              |
+| Monorepo   | Turborepo          | 2.8.12                  |                                 |
+| 语言       | TypeScript         | 5.9.2                   |                                 |
+| 解析器构建 | tsup               | 8.4.0                   | CJS + ESM 双格式                |
+| 测试框架   | Vitest             | 3.0.0                   | 单元测试                        |
+| E2E 测试   | Playwright         | 1.58.2                  | 已配置，9 个 E2E 测试           |
+| 代码格式化 | Prettier           | 3.7.4                   |                                 |
+| 代码检查   | ESLint             | 10.0.2                  | flat config 已配置              |
+| Git 规范   | commitlint + husky | husky 9 + commitlint 20 | 已配置                          |
 
 ---
 
@@ -111,22 +114,30 @@ luoye-md-editor/
 ├── packages/
 │   ├── editor/                     # @mini-markdown-rc/editor
 │   │   ├── src/
-│   │   │   ├── components/         # UI 组件
+│   │   │   ├── components/         # 业务 UI 组件
 │   │   │   │   ├── Editor.tsx      # 左侧编辑器（Markdown 输入）
 │   │   │   │   ├── Preview.tsx     # 右侧预览区（HTML 渲染）
-│   │   │   │   └── Toolbar.tsx     # 顶部工具栏
+│   │   │   │   └── Toolbar.tsx     # 顶部工具栏 (shadcn Button/Tooltip)
+│   │   │   ├── components/ui/      # shadcn/ui 组件
+│   │   │   │   ├── button.tsx      # Button (variant/size 变体)
+│   │   │   │   ├── tooltip.tsx     # Tooltip (Radix UI 原语)
+│   │   │   │   ├── separator.tsx   # Separator (水平/垂直分隔)
+│   │   │   │   └── toggle.tsx      # Toggle (状态切换)
 │   │   │   ├── hooks/              # 自定义 Hooks
-│   │   │   │   ├── useTheme.ts     # 主题管理
+│   │   │   │   ├── useTheme.ts     # 主题管理 (.dark class)
 │   │   │   │   └── useLocalStorage.ts # 本地存储 & 自动保存
-│   │   │   ├── utils/              # 工具函数
+│   │   │   ├── lib/
+│   │   │   │   └── utils.ts        # shadcn cn() 工具函数 (clsx + tailwind-merge)
+│   │   │   ├── utils/              # 业务工具函数
 │   │   │   │   ├── shortcuts.ts    # 快捷键定义与应用
 │   │   │   │   └── export.ts       # HTML/PDF 导出
 │   │   │   ├── styles/
-│   │   │   │   └── index.css       # 全局样式 & CSS 变量主题
+│   │   │   │   └── index.css       # Tailwind + shadcn 主题 + Markdown 预览样式
 │   │   │   ├── App.tsx             # 根组件，状态中枢
-│   │   │   └── main.tsx            # 应用入口
+│   │   │   └── main.tsx            # 应用入口 (TooltipProvider)
+│   │   ├── components.json         # shadcn/ui 配置
 │   │   ├── index.html
-│   │   ├── vite.config.ts
+│   │   ├── vite.config.ts          # Vite + Tailwind + 路径别名
 │   │   └── package.json
 │   │
 │   └── ast-parser/                 # @mini-markdown-rc/ast-parser

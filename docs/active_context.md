@@ -60,19 +60,38 @@
 | 2026-02-28 | 选型 Playwright，编写 9 个 E2E 测试                           | `packages/editor/e2e/*`, `playwright.config.ts`                        | Agent        |
 | 2026-02-28 | 修复 IDE 报红：添加 vite-env.d.ts、tsconfig paths、未使用变量 | `vite-env.d.ts`, `tsconfig.json`, `index.ts`, `renderer.ts`            | Agent        |
 | 2026-02-28 | 文档审计：识别 7 处偏差，更新 active_context.md               | `docs/active_context.md`                                               | Agent        |
+| 2026-02-28 | 集成 Lucide React 图标库，替换工具栏文本/emoji 图标           | `Toolbar.tsx`, `package.json`                                          | Agent        |
+| 2026-02-28 | 创建自定义 SVG favicon                                        | `public/favicon.svg`, `index.html`                                     | Agent        |
+| 2026-02-28 | 集成 shadcn/ui + Tailwind CSS v4，全面重构编辑器 UI           | 详见下方说明                                                           | Agent        |
+
+**shadcn/ui 集成详情** (2026-02-28):
+
+- 安装 Tailwind CSS v4 (`tailwindcss`, `@tailwindcss/vite`) 和 `@types/node`
+- 配置 `@/*` 路径别名 (`tsconfig.json`, `tsconfig.app.json`, `vite.config.ts`)
+- 初始化 shadcn/ui (`npx shadcn@latest init`，new-york 风格，neutral 基色)
+- 添加 shadcn 组件：`Button`, `Tooltip`, `Separator`, `Toggle`
+- 主题系统从 `data-theme` 属性迁移到 `.dark` class (shadcn 标准)
+- 自定义 Tokyo Night 暗色主题 (oklch 色彩空间)
+- Toolbar 使用 shadcn `Button(ghost, icon-sm)` + `Tooltip` + `Separator`
+- 所有布局 CSS 迁移到 Tailwind 工具类
+- Markdown 预览样式保留为自定义 CSS，使用 shadcn 兼容的 CSS 变量
+- E2E 测试选择器更新为 `aria-label` (改善可访问性)
+- Vitest 配置排除 `e2e/` 目录，添加 `passWithNoTests`
 
 ---
 
 ## 2. 当前工作焦点
 
-### 正在进行
+### 最近完成
 
-- 文档同步审计（architecture.md 和 implementation_plan.md 待更新）
+- shadcn/ui + Tailwind CSS v4 集成与 UI 美化
+- Lucide React 图标库集成
+- 自定义 favicon
 
 ### 下一步优先事项（推荐执行顺序）
 
-1. **M4.1 Token attrs 补全** — heading 等 Token 补充 `class`/`data-line` 属性，对齐需求规格示例
-2. **M3.2 editor 组件测试** — 安装 React Testing Library，编写 Editor/Preview/Toolbar 组件测试
+1. **M3.2 editor 组件测试** — 安装 React Testing Library，编写 Editor/Preview/Toolbar 组件测试
+2. **M4.1 Token attrs 补全** — heading 等 Token 补充 `class`/`data-line` 属性，对齐需求规格示例
 3. **M4.2 性能优化** — Preview 渲染节流 (requestAnimationFrame)，大文本基准测试
 4. **M5.1 编辑器语法高亮** — 选型 CodeMirror 6 或自研 overlay 方案
 5. **M4.4 错误边界** — 添加 React Error Boundary
@@ -89,7 +108,6 @@
 | Token 结构   | 兼容 markdown-it 格式                   | 需求规格示例 Token 包含 map/info/meta/hidden | 项目初始化 |
 | 解析器发包   | tsup (CJS + ESM)                        | 需求要求同时支持 import 和 require           | 项目初始化 |
 | 状态管理     | 纯 React Hooks                          | 应用规模小，无需引入库                       | 项目初始化 |
-| 主题方案     | CSS 变量 + data-theme                   | 无运行时开销                                 | 项目初始化 |
 | 持久化       | localStorage                            | 纯前端、无后端                               | 项目初始化 |
 | 构建工具     | Vite (editor) + tsup (parser)           | 各自适配使用场景                             | 项目初始化 |
 | Monorepo     | pnpm workspace + Turborepo              | 需求要求 pnpm + monorepo                     | 项目初始化 |
@@ -98,6 +116,10 @@
 | ESLint       | **flat config (eslint.config.js)**      | ESLint 9+ 推荐方式                           | 2026-02-28 |
 | Git hooks    | **husky + lint-staged + commitlint**    | 业界标准方案                                 | 2026-02-28 |
 | IDE 类型解析 | **tsconfig paths 指向 ast-parser 源码** | 开发时无需先 build 即可获得类型提示          | 2026-02-28 |
+| 图标库       | **Lucide React**                        | 轻量、tree-shakeable、shadcn 推荐            | 2026-02-28 |
+| UI 组件库    | **shadcn/ui (new-york 风格)**           | 可定制、基于 Radix UI 原语、Tailwind 驱动    | 2026-02-28 |
+| CSS 框架     | **Tailwind CSS v4 + @tailwindcss/vite** | 原子化 CSS、与 shadcn 深度集成               | 2026-02-28 |
+| 主题方案     | **`.dark` class + oklch 色彩空间**      | shadcn 标准方式，Tokyo Night 暗色主题        | 2026-02-28 |
 
 ---
 
@@ -155,16 +177,19 @@
 
 ```
 packages/
-  editor/         → @mini-markdown-rc/editor (React 编辑器, Vite)
+  editor/         → @mini-markdown-rc/editor (React 编辑器, Vite + Tailwind + shadcn)
     src/
       App.tsx             → 根组件 & 状态中枢
       components/         → Editor(左侧编辑), Preview(右侧预览), Toolbar(工具栏)
-      hooks/              → useTheme, useLocalStorage, useAutoSave
+      components/ui/      → shadcn/ui 组件 (Button, Tooltip, Separator, Toggle)
+      hooks/              → useTheme (.dark class), useLocalStorage, useAutoSave
+      lib/utils.ts        → shadcn cn() 工具函数
       utils/              → shortcuts, export
-      styles/index.css    → 全局样式 & CSS 变量主题
+      styles/index.css    → Tailwind + shadcn 主题变量 + Markdown 预览样式
       vite-env.d.ts       → Vite 类型声明（CSS 导入等）
     e2e/
       editor.spec.ts      → Playwright E2E 测试（9 个用例）
+    components.json       → shadcn/ui 配置
     playwright.config.ts  → Playwright 配置
   ast-parser/     → @mini-markdown-rc/ast-parser (Markdown 解析器, tsup)
     src/
