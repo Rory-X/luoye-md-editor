@@ -125,6 +125,7 @@ luoye-md-editor/
 │   │   │   │   └── toggle.tsx      # Toggle (状态切换)
 │   │   │   ├── hooks/              # 自定义 Hooks
 │   │   │   │   ├── useTheme.ts     # 主题管理 (.dark class)
+│   │   │   │   ├── useHistory.ts   # Undo/Redo 历史栈 (防抖快照)
 │   │   │   │   └── useLocalStorage.ts # 本地存储 & 自动保存
 │   │   │   ├── lib/
 │   │   │   │   └── utils.ts        # shadcn cn() 工具函数 (clsx + tailwind-merge)
@@ -371,7 +372,7 @@ interface Token {
 **Editor.tsx — 左侧编辑器**
 
 - 受控 `<textarea>` 组件
-- 拦截键盘事件，分发给快捷键系统
+- 拦截键盘事件，分发给快捷键系统（含 Ctrl+Z 撤销 / Ctrl+Shift+Z、Ctrl+Y 重做）
 - 处理图片粘贴/拖拽（FileReader → base64 data URL）
 - **待实现**：Markdown 语法高亮显示
 
@@ -386,6 +387,7 @@ interface Token {
 
 - 声明式按钮配置数组
 - 格式化操作通过 `insertAtCursor` 工具函数写入 textarea
+- Undo/Redo 按钮（带 `disabled` 状态反馈）
 - 导出操作代理到 `export.ts`
 
 #### 数据流
@@ -394,22 +396,24 @@ interface Token {
 用户输入
   │
   ▼
-Editor (onChange) ──▶ App (setContent) ──┬──▶ Preview (MarkdownParser.render)
-                                         │
-                                         ▼
-                                   useAutoSave ──▶ localStorage
+Editor (onChange) ──▶ App (useHistory.setValue) ──┬──▶ Preview (MarkdownParser.render)
+                                                 │
+              Ctrl+Z / Ctrl+Shift+Z ──▶ useHistory (undo/redo)
+                                                 │
+                                                 ▼
+                                           useAutoSave ──▶ localStorage
 ```
 
 ### 5.3 状态管理
 
 项目使用纯 React Hooks 管理状态，无外部状态库：
 
-| Hook                 | 职责                   | 持久化目标                         |
-| -------------------- | ---------------------- | ---------------------------------- |
-| `useState` (content) | Markdown 内容          | 通过 useAutoSave → localStorage    |
-| `useTheme`           | 主题状态 (light/dark)  | localStorage (`md-editor-theme`)   |
-| `useLocalStorage`    | 通用 localStorage 封装 | localStorage                       |
-| `useAutoSave`        | 500ms 防抖自动保存     | localStorage (`md-editor-content`) |
+| Hook              | 职责                             | 持久化目标                              |
+| ----------------- | -------------------------------- | --------------------------------------- |
+| `useHistory`      | Markdown 内容 + Undo/Redo 历史栈 | 内存（通过 useAutoSave → localStorage） |
+| `useTheme`        | 主题状态 (light/dark)            | localStorage (`md-editor-theme`)        |
+| `useLocalStorage` | 通用 localStorage 封装           | localStorage                            |
+| `useAutoSave`     | 500ms 防抖自动保存               | localStorage (`md-editor-content`)      |
 
 ### 5.4 主题系统
 
@@ -428,15 +432,18 @@ CSS 变量响应 [data-theme="light"] / [data-theme="dark"]
 
 ### 5.5 快捷键系统
 
-| 快捷键 | 功能     | 标记          |
-| ------ | -------- | ------------- |
-| Ctrl+B | 加粗     | `**text**`    |
-| Ctrl+I | 斜体     | `*text*`      |
-| Ctrl+D | 删除线   | `~~text~~`    |
-| Ctrl+K | 链接     | `[text](url)` |
-| Ctrl+E | 行内代码 | `` `code` ``  |
+| 快捷键       | 功能     | 标记          |
+| ------------ | -------- | ------------- |
+| Ctrl+Z       | 撤销     | —             |
+| Ctrl+Shift+Z | 重做     | —             |
+| Ctrl+Y       | 重做     | —             |
+| Ctrl+B       | 加粗     | `**text**`    |
+| Ctrl+I       | 斜体     | `*text*`      |
+| Ctrl+D       | 删除线   | `~~text~~`    |
+| Ctrl+K       | 链接     | `[text](url)` |
+| Ctrl+E       | 行内代码 | `` `code` ``  |
 
-实现方式：`Editor.tsx` 在 `onKeyDown` 中匹配快捷键，调用 `applyShortcut()` 操作 textarea 的 `selectionStart/selectionEnd`。
+实现方式：`Editor.tsx` 在 `onKeyDown` 中优先处理 Undo/Redo（调用 `useHistory` 的 `undo`/`redo`），再匹配 `SHORTCUTS` 数组调用 `applyShortcut()`。
 
 ### 5.6 导出功能
 
@@ -485,7 +492,7 @@ CSS 变量响应 [data-theme="light"] / [data-theme="dark"]
 
 | 层级     | 工具                           | 覆盖范围                                       | 状态                        |
 | -------- | ------------------------------ | ---------------------------------------------- | --------------------------- |
-| 单元测试 | Vitest                         | ast-parser (tokenizer, renderer), hooks, utils | ✅ 36 个测试，覆盖率 97.21% |
+| 单元测试 | Vitest                         | ast-parser (tokenizer, renderer), hooks, utils | ✅ 40 个测试，覆盖率 97.21% |
 | 组件测试 | Vitest + React Testing Library | Editor, Preview, Toolbar                       | ❌ 待编写                   |
 | E2E 测试 | Playwright                     | 完整用户流程                                   | ✅ 9 个测试通过             |
 
@@ -590,6 +597,7 @@ pnpm test         # 运行测试
 | `packages/editor/src/components/Preview.tsx`   | 右侧预览组件                        |
 | `packages/editor/src/components/Toolbar.tsx`   | 工具栏组件                          |
 | `packages/editor/src/hooks/useTheme.ts`        | 主题管理 Hook                       |
+| `packages/editor/src/hooks/useHistory.ts`      | Undo/Redo 历史栈 Hook               |
 | `packages/editor/src/hooks/useLocalStorage.ts` | 本地存储 + 自动保存 Hook            |
 | `packages/editor/src/utils/shortcuts.ts`       | 快捷键系统                          |
 | `packages/editor/src/utils/export.ts`          | 导出功能 (HTML/PDF)                 |

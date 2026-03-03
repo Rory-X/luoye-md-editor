@@ -13,7 +13,7 @@
 - **阶段**: M0~M1 已完成，M2（工程规范）已完成，M3（测试体系）大部分完成，M4/M5 待开发
 - **可运行**: 是 — `pnpm dev` 启动开发服务器，端口 3000
 - **构建状态**: 正常 — `pnpm build` 可成功构建（ast-parser: ESM + CJS 双格式）
-- **测试状态**: ✅ ast-parser 36 个单元测试通过，覆盖率 97.21%；Playwright 9 个 E2E 测试通过
+- **测试状态**: ✅ ast-parser 40 个单元测试通过，覆盖率 97.21%；Playwright 9 个 E2E 测试通过
 - **代码规范**: ✅ ESLint (flat config) + Prettier + commitlint + husky + lint-staged 全部配置完成
 - **TypeScript**: ✅ 两个包 `tsc --noEmit` 零错误
 
@@ -63,6 +63,8 @@
 | 2026-02-28 | 集成 Lucide React 图标库，替换工具栏文本/emoji 图标           | `Toolbar.tsx`, `package.json`                                          | Agent        |
 | 2026-02-28 | 创建自定义 SVG favicon                                        | `public/favicon.svg`, `index.html`                                     | Agent        |
 | 2026-02-28 | 集成 shadcn/ui + Tailwind CSS v4，全面重构编辑器 UI           | 详见下方说明                                                           | Agent        |
+| 2026-02-28 | 修复 tokenizer 死循环 Bug（`## ` 等不完整标题导致页面卡死）   | `tokenizer.ts`, `tokenizer.test.ts`                                    | Agent        |
+| 2026-02-28 | 实现 Undo/Redo 功能（useHistory hook + 工具栏按钮 + 快捷键）  | `useHistory.ts`, `App.tsx`, `Toolbar.tsx`, `Editor.tsx`                | Agent        |
 
 **shadcn/ui 集成详情** (2026-02-28):
 
@@ -84,9 +86,10 @@
 
 ### 最近完成
 
-- shadcn/ui + Tailwind CSS v4 集成与 UI 美化
-- Lucide React 图标库集成
-- 自定义 favicon
+- Undo/Redo 功能：`useHistory` hook（防抖 300ms 快照 + 最大 100 步历史栈）
+- 工具栏新增 Undo/Redo 按钮（Lucide `Undo2`/`Redo2` 图标，禁用态反馈）
+- 快捷键支持 Ctrl+Z 撤销、Ctrl+Shift+Z / Ctrl+Y 重做
+- 修复 tokenizer 死循环 Bug（不完整标题 `## ` 导致页面卡死）
 
 ### 下一步优先事项（推荐执行顺序）
 
@@ -107,7 +110,7 @@
 | 解析器方案   | 自研 Token 流式解析器                   | 需求硬性要求：不使用第三方库                 | 项目初始化 |
 | Token 结构   | 兼容 markdown-it 格式                   | 需求规格示例 Token 包含 map/info/meta/hidden | 项目初始化 |
 | 解析器发包   | tsup (CJS + ESM)                        | 需求要求同时支持 import 和 require           | 项目初始化 |
-| 状态管理     | 纯 React Hooks                          | 应用规模小，无需引入库                       | 项目初始化 |
+| 状态管理     | 纯 React Hooks + useHistory             | 应用规模小，无需引入库；自研 undo/redo       | 项目初始化 |
 | 持久化       | localStorage                            | 纯前端、无后端                               | 项目初始化 |
 | 构建工具     | Vite (editor) + tsup (parser)           | 各自适配使用场景                             | 项目初始化 |
 | Monorepo     | pnpm workspace + Turborepo              | 需求要求 pnpm + monorepo                     | 项目初始化 |
@@ -162,6 +165,7 @@
 - 运行时仍需先 `pnpm build`（或 `pnpm dev` 由 Turbo 自动处理）
 - CSS 变量在 `packages/editor/src/styles/index.css` 中统一管理
 - 快捷键定义在 `packages/editor/src/utils/shortcuts.ts` 的 `SHORTCUTS` 数组
+- Undo/Redo 快捷键 (Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y) 在 `Editor.tsx` 的 `handleKeyDown` 中直接处理
 - Token 类型定义在 `packages/ast-parser/src/types.ts`
 - 删除线语法需同时支持 `--text--`（需求规格）和 `~~text~~`（通用 Markdown）
 - 单元测试命令：`pnpm --filter @mini-markdown-rc/ast-parser test -- --coverage`
@@ -182,7 +186,7 @@ packages/
       App.tsx             → 根组件 & 状态中枢
       components/         → Editor(左侧编辑), Preview(右侧预览), Toolbar(工具栏)
       components/ui/      → shadcn/ui 组件 (Button, Tooltip, Separator, Toggle)
-      hooks/              → useTheme (.dark class), useLocalStorage, useAutoSave
+      hooks/              → useTheme, useLocalStorage, useAutoSave, useHistory (undo/redo)
       lib/utils.ts        → shadcn cn() 工具函数
       utils/              → shortcuts, export
       styles/index.css    → Tailwind + shadcn 主题变量 + Markdown 预览样式
@@ -205,9 +209,9 @@ packages/
 ### 5.2 数据流速查
 
 ```
-用户输入 → Editor (onChange) → App (setContent) → Preview (MarkdownParser.render)
-                                     ↓
-                               useAutoSave(500ms 防抖) → localStorage
+用户输入 → Editor (onChange) → App (useHistory.setValue) → Preview (MarkdownParser.render)
+                                     ↓                      ↑
+                               useAutoSave → localStorage   useHistory (undo/redo 历史栈)
 ```
 
 ### 5.3 关键入口点

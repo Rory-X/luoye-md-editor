@@ -1,9 +1,10 @@
-import { useState, useRef, useCallback } from 'react';
+import { useDeferredValue, useRef, useCallback } from 'react';
 import Toolbar from '@/components/Toolbar';
 import Editor from '@/components/Editor';
 import Preview from '@/components/Preview';
 import { Separator } from '@/components/ui/separator';
 import { useTheme } from '@/hooks/useTheme';
+import { useHistory } from '@/hooks/useHistory';
 import { useAutoSave } from '@/hooks/useLocalStorage';
 import { exportAsHtml, exportAsPdf } from '@/utils/export';
 import { MarkdownParser } from '@mini-markdown-rc/ast-parser';
@@ -45,16 +46,25 @@ function hello() {
 
 const parser = new MarkdownParser();
 
-export default function App() {
-  const savedContent = (() => {
-    try {
-      return localStorage.getItem(STORAGE_KEY) || DEFAULT_CONTENT;
-    } catch {
-      return DEFAULT_CONTENT;
-    }
-  })();
+function loadInitialContent(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEY) || DEFAULT_CONTENT;
+  } catch {
+    return DEFAULT_CONTENT;
+  }
+}
 
-  const [content, setContent] = useState(savedContent);
+export default function App() {
+  const {
+    value: content,
+    setValue: setContent,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+  } = useHistory(loadInitialContent());
+
+  const deferredContent = useDeferredValue(content);
   const [theme, toggleTheme] = useTheme();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -79,11 +89,21 @@ export default function App() {
         onToggleTheme={toggleTheme}
         onExportHtml={handleExportHtml}
         onExportPdf={handleExportPdf}
+        onUndo={undo}
+        onRedo={redo}
+        canUndo={canUndo}
+        canRedo={canRedo}
       />
       <div className="flex flex-1 overflow-hidden">
-        <Editor value={content} onChange={setContent} textareaRef={textareaRef} />
+        <Editor
+          value={content}
+          onChange={setContent}
+          textareaRef={textareaRef}
+          onUndo={undo}
+          onRedo={redo}
+        />
         <Separator orientation="vertical" />
-        <Preview content={content} />
+        <Preview content={deferredContent} />
       </div>
     </div>
   );

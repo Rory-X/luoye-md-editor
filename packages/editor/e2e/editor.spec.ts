@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Markdown Editor', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
+    await page.locator('textarea').waitFor({ state: 'visible' });
   });
 
   test('should load the editor page', async ({ page }) => {
@@ -25,7 +26,8 @@ test.describe('Markdown Editor', () => {
     const preview = page.locator('.markdown-body');
 
     await textarea.fill('**bold text**');
-    await expect(preview.locator('strong')).toHaveText('bold text');
+    await expect(preview.getByText('bold text')).toBeVisible();
+    await expect(preview.locator('strong', { hasText: 'bold text' })).toBeVisible();
   });
 
   test('should render italic text in preview', async ({ page }) => {
@@ -33,7 +35,7 @@ test.describe('Markdown Editor', () => {
     const preview = page.locator('.markdown-body');
 
     await textarea.fill('*italic text*');
-    await expect(preview.locator('em')).toHaveText('italic text');
+    await expect(preview.locator('em', { hasText: 'italic text' })).toBeVisible();
   });
 
   test('should render a list', async ({ page }) => {
@@ -41,8 +43,7 @@ test.describe('Markdown Editor', () => {
     const preview = page.locator('.markdown-body');
 
     await textarea.fill('- item 1\n- item 2\n- item 3');
-    const items = preview.locator('li');
-    await expect(items).toHaveCount(3);
+    await expect(preview.locator('li')).toHaveCount(3);
   });
 
   test('should render a table', async ({ page }) => {

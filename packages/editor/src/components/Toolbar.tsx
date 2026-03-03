@@ -14,6 +14,8 @@ import {
   Quote,
   Minus,
   Table,
+  Undo2,
+  Redo2,
   Sun,
   Moon,
   FileDown,
@@ -32,6 +34,10 @@ interface ToolbarProps {
   onToggleTheme: () => void;
   onExportHtml: () => void;
   onExportPdf: () => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 interface ToolbarButton {
@@ -138,6 +144,10 @@ export default function Toolbar({
   onToggleTheme,
   onExportHtml,
   onExportPdf,
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
 }: ToolbarProps) {
   const handleClick = (btn: ToolbarButton) => {
     const ta = textareaRef.current;
@@ -166,6 +176,42 @@ export default function Toolbar({
             </TooltipContent>
           </Tooltip>
         ))}
+
+        <Separator orientation="vertical" className="mx-1 h-5" />
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="撤销 (Ctrl+Z)"
+              onClick={onUndo}
+              disabled={!canUndo}
+            >
+              <Undo2 size={ICON_SIZE} />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={4}>
+            撤销 (Ctrl+Z)
+          </TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="重做 (Ctrl+Shift+Z)"
+              onClick={onRedo}
+              disabled={!canRedo}
+            >
+              <Redo2 size={ICON_SIZE} />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={4}>
+            重做 (Ctrl+Shift+Z)
+          </TooltipContent>
+        </Tooltip>
       </div>
 
       <div className="flex items-center gap-0.5">

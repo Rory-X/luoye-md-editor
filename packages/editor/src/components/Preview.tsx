@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, memo } from 'react';
 import { MarkdownParser } from '@mini-markdown-rc/ast-parser';
 
 interface PreviewProps {
@@ -7,7 +7,7 @@ interface PreviewProps {
 
 const parser = new MarkdownParser();
 
-export default function Preview({ content }: PreviewProps) {
+export default memo(function Preview({ content }: PreviewProps) {
   const html = useMemo(() => parser.render(content), [content]);
 
   return (
@@ -21,4 +21,4 @@ export default function Preview({ content }: PreviewProps) {
       />
     </div>
   );
-}
+});

@@ -5,16 +5,29 @@ interface EditorProps {
   value: string;
   onChange: (value: string) => void;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
+  onUndo: () => void;
+  onRedo: () => void;
 }
 
-export default function Editor({ value, onChange, textareaRef }: EditorProps) {
+export default function Editor({ value, onChange, textareaRef, onUndo, onRedo }: EditorProps) {
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if (!e.ctrlKey && !e.metaKey) return;
 
-      const shortcut = SHORTCUTS.find(
-        (s) => s.key === e.key.toLowerCase() && s.ctrl === (e.ctrlKey || e.metaKey),
-      );
+      const key = e.key.toLowerCase();
+
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        onUndo();
+        return;
+      }
+      if ((key === 'z' && e.shiftKey) || key === 'y') {
+        e.preventDefault();
+        onRedo();
+        return;
+      }
+
+      const shortcut = SHORTCUTS.find((s) => s.key === key && s.ctrl === (e.ctrlKey || e.metaKey));
       if (shortcut) {
         e.preventDefault();
         const ta = textareaRef.current;
@@ -24,7 +37,7 @@ export default function Editor({ value, onChange, textareaRef }: EditorProps) {
         }
       }
     },
-    [onChange, textareaRef],
+    [onChange, textareaRef, onUndo, onRedo],
   );
 
   const handleChange = useCallback(

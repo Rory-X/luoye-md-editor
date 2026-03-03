@@ -166,4 +166,41 @@ describe('Tokenizer', () => {
       expect(tokens[2].type).toBe('paragraph_close');
     });
   });
+
+  describe('Edge cases (no infinite loop)', () => {
+    it('should handle heading with trailing space but no content', () => {
+      const tokens = tokenize('## ');
+      expect(tokens[0].type).toBe('heading_open');
+      expect(tokens[0].tag).toBe('h2');
+      const inline = tokens.find((t) => t.type === 'inline');
+      expect(inline?.content).toBe('');
+      expect(tokens[2].type).toBe('heading_close');
+    });
+
+    it('should handle all heading levels with empty content', () => {
+      for (let level = 1; level <= 6; level++) {
+        const prefix = '#'.repeat(level);
+        const tokens = tokenize(`${prefix} `);
+        expect(tokens[0].type).toBe('heading_open');
+        expect(tokens[0].tag).toBe(`h${level}`);
+      }
+    });
+
+    it('should handle heading with only whitespace after marker', () => {
+      const tokens = tokenize('#   ');
+      expect(tokens[0].type).toBe('heading_open');
+      expect(tokens[0].tag).toBe('h1');
+      const inline = tokens.find((t) => t.type === 'inline');
+      expect(inline?.content).toBe('');
+    });
+
+    it('should not freeze on mixed content with empty headings', () => {
+      const md = '# Title\n\nSome text\n\n## \n\nMore text';
+      const tokens = tokenize(md);
+      const headings = tokens.filter((t) => t.type === 'heading_open');
+      expect(headings.length).toBe(2);
+      const paragraphs = tokens.filter((t) => t.type === 'paragraph_open');
+      expect(paragraphs.length).toBe(2);
+    });
+  });
 });

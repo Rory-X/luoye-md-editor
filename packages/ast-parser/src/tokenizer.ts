@@ -232,11 +232,12 @@ export function tokenize(src: string): Token[] {
       continue;
     }
 
-    // Heading: # H1, ## H2, ### H3, etc.
-    const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+    // Heading: # H1, ## H2, ### H3, etc. (allows empty content like "## ")
+    const headingMatch = line.match(/^(#{1,6})\s(.*)$/);
     if (headingMatch) {
       const hLevel = headingMatch[1].length;
       const tag = `h${hLevel}` as string;
+      const headingContent = headingMatch[2].trim();
       tokens.push(
         createToken('heading_open', tag, 1, {
           markup: headingMatch[1],
@@ -246,8 +247,8 @@ export function tokenize(src: string): Token[] {
       );
       tokens.push(
         createToken('inline', '', 0, {
-          content: headingMatch[2],
-          children: tokenizeInline(headingMatch[2]),
+          content: headingContent,
+          children: tokenizeInline(headingContent),
           map: [i, i + 1],
           level: level + 1,
         }),
@@ -480,6 +481,8 @@ export function tokenize(src: string): Token[] {
           }),
         );
         tokens.push(createToken('paragraph_close', 'p', -1, { level }));
+      } else {
+        i++;
       }
     }
   }

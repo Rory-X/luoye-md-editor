@@ -84,6 +84,7 @@
 - [x] `applyShortcut()` — 选中文本包裹 / 光标位置插入
 - [x] `insertAtCursor()` — 通用光标插入
 - [x] Ctrl+B 加粗、Ctrl+I 斜体、Ctrl+D 删除线、Ctrl+K 链接、Ctrl+E 行内代码
+- [x] Ctrl+Z 撤销、Ctrl+Shift+Z / Ctrl+Y 重做
 
 #### M1.3 主题系统 ✅ (需求 E-02)
 
@@ -124,7 +125,15 @@
 - [x] Markdown 预览样式保留为自定义 CSS，使用 shadcn 兼容变量
 - [x] E2E 测试更新：选择器迁移至 `aria-label` (改善可访问性)
 - [x] Vitest 配置：排除 e2e/ 目录 + passWithNoTests
-- [x] 所有 9 个 E2E 测试通过，36 个单元测试通过，构建成功
+- [x] 所有 9 个 E2E 测试通过，40 个单元测试通过，构建成功
+
+#### M1.8 Undo/Redo 功能 ✅
+
+- [x] `useHistory` Hook — 防抖 300ms 快照、最大 100 步历史栈
+- [x] `undo()` / `redo()` 方法，`canUndo` / `canRedo` 状态标志
+- [x] Toolbar 新增 Undo/Redo 按钮（Lucide `Undo2`/`Redo2` 图标，disabled 状态反馈）
+- [x] Editor 快捷键拦截：Ctrl+Z 撤销、Ctrl+Shift+Z / Ctrl+Y 重做
+- [x] App.tsx 用 `useHistory` 替换 `useState`，串联数据流
 
 ---
 
